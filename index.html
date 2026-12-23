@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Lantern of Hollowbrook</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d0d10">
+<meta name="claude:search" content="A short text RPG where you play Rence the warrior and tap choices to recover a stolen lantern. It has health, gold, items, a map and turn-based fights, with three save slots, in a night-time village style.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#0d0d10;--ink:#f3ecd8;--card:#1e1e25;--glow:#ffb627;--hp:#e4572e;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Georgia,serif}
+main{max-width:34rem;margin:auto;padding:20px}
+h1{color:var(--glow);font-size:1.6rem;line-height:1.2}
+#stats{border-block:1px solid var(--glow);padding:8px 0;font-size:.95rem}
+#bar{height:8px;background:var(--card);margin-top:6px}#fill{height:100%;background:var(--hp)}
+summary{cursor:pointer;margin:10px 0;padding:10px 14px;border:1px solid #fff;border-radius:6px;color:var(--glow)}
+#map{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;font-size:.85rem}
+#map span{padding:8px 4px;border:1px solid var(--card);border-radius:6px}
+#map .here{background:var(--glow);color:var(--bg);font-weight:bold}
+#village{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;border:2px dashed #fff;border-radius:8px}
+#village b{grid-column:1/-1}
+#map i{grid-column:2;font-style:normal;line-height:1}
+#log{color:var(--glow);min-height:1.6em}
+button{display:block;width:100%;margin:10px 0;padding:14px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid #fff;border-radius:6px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink)}
+#top{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+#stats{width:55%;border:0;padding:0}
+#more summary{margin:0}#info{font-size:.95rem;padding-top:6px}
+main{padding-right:64px}h1{font-size:1.25rem}
+#bag{position:fixed;right:0;top:45%;width:52px;margin:0;padding:10px 0;text-align:center;font-size:.85rem;z-index:2}
+#side{position:fixed;top:0;right:0;bottom:0;width:min(78vw,300px);box-sizing:border-box;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--bg);border-left:2px solid #fff;z-index:3}
+[hidden]{display:none!important}
+#actors{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}
+#actors svg{width:102px;height:102px;shape-rendering:crispEdges}
+#actors .top{animation:bob .5s steps(1) infinite}
+#actors svg:last-child:not(:first-child) .top{animation-delay:.25s}
+@keyframes bob{50%{transform:translateY(.6px)}}
+@media(prefers-reduced-motion:reduce){#actors .top{animation:none}}
+#mapbox summary{list-style:none;position:fixed;right:0;top:calc(45% - 84px);width:52px;box-sizing:border-box;margin:0;padding:10px 0;text-align:center;font-size:.85rem;background:var(--card);z-index:2}
+#mapbox summary::-webkit-details-marker{display:none}
+#mapbox #map{position:fixed;left:12px;right:64px;top:18%;max-width:34rem;margin:auto;max-height:70%;overflow-y:auto;padding:12px;background:var(--bg);border:2px solid #fff;border-radius:10px;box-shadow:0 8px 30px #000;z-index:2}
+#actors svg.die{animation:die 2s forwards}
+#actors svg.die .top{animation:none}
+@keyframes die{0%{transform:none}25%,45%{transform:translateY(24px) rotate(90deg);opacity:1}52%,68%,84%{opacity:0;transform:translateY(24px) rotate(90deg)}60%,76%,92%{opacity:1;transform:translateY(24px) rotate(90deg)}100%{opacity:0;transform:translateY(24px) rotate(90deg)}}
+#dexbtn{position:fixed;right:0;top:calc(45% + 80px);width:52px;margin:0;padding:10px 0;text-align:center;font-size:.85rem;z-index:2}
+#side figure{margin:0 0 10px;padding:8px;border:1px solid #fff;border-radius:6px;text-align:center;font-size:.85rem}
+#side figure svg{width:85px;height:85px;shape-rendering:crispEdges}
+#side figure.unknown svg{filter:brightness(0);background:#666}
+#dexbox{position:fixed;left:12px;right:12px;top:8%;bottom:8%;max-width:34rem;margin:auto;overflow-y:auto;padding:12px;background:var(--bg);border:2px solid #fff;border-radius:10px;box-shadow:0 8px 30px #000;z-index:4}
+#dexbox figure{margin:0;padding:8px;border:1px solid #fff;border-radius:6px;text-align:center;font-size:.85rem}
+#dexbox figure svg{width:85px;height:85px;shape-rendering:crispEdges}
+#dexbox figure.unknown svg{filter:brightness(0);background:#666}
+</style></head><body><main>
+<h1>🏮 The Lantern of Hollowbrook</h1>
+<div id="top"><div id="stats"></div><details id="more" hidden><summary>📊 Stats</summary><div id="info"></div></details></div><details id="mapbox"><summary>🗺️<br>Map</summary><div id="map"></div></details><div id="actors"></div><p id="log" aria-live="polite"></p><p id="text"></p><div id="choices"></div>
+</main>
+<button id="bag" hidden>🎒<br>Bag</button><button id="dexbtn" hidden>📖<br>Dex</button><aside id="side" hidden></aside><div id="dexbox" hidden></div><script>
+let s,foe,slot=0,saves=[null,null,null],canSave=true;
+try{saves=JSON.parse(localStorage.getItem('hollow'))||saves}catch(e){canSave=false}
+function store(){try{localStorage.setItem('hollow',JSON.stringify(saves));canSave=true}catch(e){canSave=false}}
+let box=null;
+function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;(box||$('choices')).append(b);return b}
+const ART={
+Hero:'................/.....rrrr...../....rrrrrr..s./...rrrrrrrr.s./...orhhhhro.s./...ohehheho.s./....ohhhho..s./..ooohhhhooos./.oaaaaaaaaaasg./.ohoaaaaaaoggg./.ohoaaaaaaohg../..ooddddddooo.../....pppppp..../....ppo.opp..../....ppo.opp..../...offf.fffo...',
+Wolf:'................/................/..........o..o../.........oao.oao./oo.......oaaoaao./obo......oaaaaao./obbo.....oaeaaao./.obbooooooaaaacco/..obaaaaaaaaaccoo./...oaaaaaaaacoo.../...oaabbbbaaco..../...oaao..oaaco..../...oao....oao...../...obo....obo...../..obbo...obbo...../..oooo...oooo.....',
+Goblin:'M................/......oo/....ooaa/oo.oaaaa/obooacaaa/obbaaoeea/.oobaoeea/...oaaaaa/....oaooo/....obccc/...odddoo/..aoddddd/..ooddddd/....odo../...oaao../...oooo..',
+'Goblin King':'M/...g...g/...gg..gg/...ggggeg/...gggggg/oo.oaaaaa/obooacaaa/obbaaoeea/.oobaaaaa/....oaooo/...odbccc/..odddddg/..adddddg/..oddddgg/...oddddd/...oaao../...oooo..',
+'Forest Hunter':'................/.....oooo......./....oddddo....s./...oddddddo..s.c/..odhhhhhhdo.s.c./...ohehhehooos.c./....ohhhho...s.c./...oddbbddo..s.c./..odddbbdddhhs.c./..ohoddddoooos.c./..ooobbbbo...s.c./....oddddo....s.c/....odo.odo....sc/....obo.obo...../...obbo.obbo..../...oooo.oooo....',
+'Clumsy Assassin':'M................/......oo/.....oaa/....oaaa/....oahh/....oheh/.....obb/..s.oaaa/..soaaad/..shoaaa/..s.oaaa/.....oaa/....oaao/....oao./...obbo./...oooo.',
+Spiderling:'M................/........./........./........./........./.oo....../o..o..ooo/....ooaaa/.oooaaaea/o...oaaaa/..ooaaaaa/.o..oaaaa/o..o.oooo/..o....../..o......',
+'Big Spider':'M................/........./.oo....../o..o...../o...o.ooo/.o..ooaaa/..ooaaaaa/oo.oaeaea/..ooaaaaa/oo.oaaaaa/..ooaacca/.o..oaaaa/o..o.oooo/o..o...../.oo......',
+'Webweaver the Hollow Matriarch':'M.......g......g./.oo...gg./o..o..ggg/o..o.oooo/.o.ooaaaa/..oaaeaea/ooaaaaeaa/..oaaaaaa/ooaaabbbb/o.oaabccb/..oaaabbb/.ooaaaaaa/o..ooaaaa/o..o.oooo/o.oo.....',
+Bear:'M................/..ooo..../.oaaao.../.oacaoooo/.oaaaaaaa/..oaaaaaa/..oaoeaaa/..oaaaccc/...oaacoo/..oaaaccc/.oaaaaaaa/oaaoaaccc/oaaoaaccc/occoaaaaa/...oaaao./...occco.',
+Dragon:'...........oo.o./..oo......occoco/.ocbo....oaaaaao/ocbbbo...oaaeaao/ocbbbbo..oaaaaaaa/obbbbbbo.oaaoooo./.obbbbbbooaao..../..oobbbbaaaco..../....oaaaaaaccoo../oo..oaaaaaacco.../oao.oaaaaaacco.../.oaooaaaaaacco.../..oaaaaaaaaao..../...ooaao..oaao.../....occo..occo.../....oooo..oooo...'};
+const PAL={Hero:{r:'#6b4423',h:'#f4c29a',a:'#5b8fd6',d:'#7a4a21',p:'#6b6f7a',f:'#8a5a2c',g:'#ffd23f',s:'#dfe7f2',e:'#222'},Wolf:{a:'#8d8fa0',b:'#5b5d70',c:'#d9dbe6',e:'#ffd23f'},Goblin:{a:'#55b83f',b:'#2f7a2a',c:'#a4e07a',d:'#8a5a2c',e:'#ff4040'},'Goblin King':{a:'#4b9e35',b:'#2b6524',c:'#8fd070',d:'#8e3fc4',g:'#ffd23f',e:'#ff4040'},'Forest Hunter':{d:'#2f7d45',b:'#6b4423',h:'#e8b080',s:'#b07a3c',c:'#ddd',e:'#222'},Bear:{a:'#8a5228',c:'#d9a86c',e:'#111'},'Clumsy Assassin':{a:'#4b3b78',b:'#222034',h:'#f0b98a',s:'#dfe7f2',d:'#d8343c',e:'#111'},Spiderling:{a:'#8a8f9c',e:'#ff4040'},'Big Spider':{a:'#7a4a8f',c:'#d9a0e8',e:'#ff4040'},'Webweaver the Hollow Matriarch':{a:'#5b4a6e',b:'#c8324a',c:'#f4e9ff',e:'#7dff7a',g:'#ffd23f'},Dragon:{a:'#28b0a8',b:'#146e78',c:'#b8fff0',e:'#ff5533'}};
+function sprite(n,flip){const k=ART[n]?n:'Goblin';let rows=ART[k].split('/');
+if(rows[0][0]==='M')rows=rows.slice(1).map(r=>{const l=r.padEnd(9,'.').slice(0,9);return l+[...l].slice(0,8).reverse().join('')});
+const p={o:'#3a2f45',...PAL[k]};
+const px=(from,to)=>rows.slice(from,to).map((r,y)=>[...r].map((v,x)=>p[v]?`<rect x="${x}" y="${y+from}" width="1" height="1" fill="${p[v]}"/>`:'').join('')).join('');
+return `<svg viewBox="0 0 17 17" role="img" aria-label="${n}"><g${flip?' transform="translate(17 0) scale(-1 1)"':''}><g class="top">${px(0,12)}</g>${px(12,16)}</g></svg>`}
+function menu(){
+$('actors').innerHTML='';
+$('more').hidden=$('dexbtn').hidden=$('bag').hidden=$('side').hidden=true;
+$('stats').innerHTML='';$('log').textContent=canSave?'':'Saving isn’t working in this browser.';$('mapbox').hidden=true;$('text').textContent='Choose a save slot.';$('choices').innerHTML='';
+saves.forEach((d,i)=>button(d?`💾 Slot ${i+1}: ${d.name}, ❤️ ${d.hp}/${10+5*(d.gems||0)+1000*(d.hearts||0)+34*(d.mused||0)}`:i?`➕ Slot ${i+1}: new player`:'⚔️ Slot 1: Rence',()=>pick(i)));
+saves.forEach((d,i)=>{if(d){let sure;const b=button(`🗑️ Erase slot ${i+1}`,()=>{if(!sure){sure=true;b.textContent=`Tap again to erase ${d.name}`;return}saves[i]=null;store();menu()})}})}
+function pick(i){
+slot=i;
+if(saves[i]){s=saves[i];foe=s.foe;if(s.hp<=0)return lose('');return foe?battle('Welcome back.'):go(s.scene,'Welcome back.')}
+if(!i)return start('Rence');
+$('text').textContent='What’s your warrior’s name?';$('choices').innerHTML='';
+const n=document.createElement('input');n.maxLength=16;n.setAttribute('aria-label','Warrior name');n.style.cssText='font:inherit;padding:12px;width:100%;box-sizing:border-box';$('choices').append(n);
+button('Start adventure',()=>start(n.value.replace(/[<>&]/g,'').trim()||'Hero'));button('↩️ Back',menu)}
+function lose(msg){const lost=Math.round(s.gold*.1);s.gold-=lost;s.hp=max();s.foe=foe=null;s.flags.used=false;s.flags.won=false;go('gate',`${msg} You were defeated and woke up in the village. You lost ${lost} gold.`)}
+const $=id=>document.getElementById(id);
+const max=()=>10+5*(s.gems||0)+1000*(s.hearts||0)+34*(s.mused||0);
+function victory(gold){let m=`You beat the Goblin King! +${gold} gold.`;s.flags.used=false;
+if((s.gems||0)+(s.bag||0)<4&&Math.random()<.3){s.bag=(s.bag||0)+1;m+=' You found a Goblin’s Precious Gem!'}
+if(!s.flags.lantern){s.flags.lantern=true;m+=' You carry the lantern home.'}
+go('gate',m)}
+function explore(){const r=Math.random();
+if(r<1/10)return fight('Forest Hunter',50,13,'deep',20);
+if(r<1/10+1/20)return fight('Bear',100,18,'deep',30);
+if(r<.4)return fight('Wolf',14,5,'deep',8);
+if(r<.45)return fight('Clumsy Assassin',35,100,'deep',25);
+if(r<.45+1/12)return go('dmerchant');
+if((s.bears||0)>=5&&r>=.55&&r<.7){s.foundMaze=true;return go('mazeask')}
+if(r>=.7&&r<.85){s.bread++;return go('deep','You found some bread!')}
+if(r>=.85&&r<.9){s.abread=(s.abread||0)+1;return go('deep','You found Advanced Bread!')}
+go('deep','You push deeper, but find nothing.')}
+function weave(){const r=Math.random();
+if(r<1/3)return fight('Spiderling',40,10,'maze',15);
+if(r<1/3+1/8)return fight('Big Spider',80,15,'maze',40);
+if(r<1/3+1/8+(s.seen&&s.seen['Webweaver the Hollow Matriarch']?1/10:1/20))return fight('Webweaver the Hollow Matriarch',200,30,'maze',200);
+go('maze','Only silk and silence.')}
+function roam(){s.roams++;const r=Math.random();
+if(r>=.65&&r<.655&&!s.hearts&&!s.heart)return fight('Dragon',20000,60,'roam',0);
+if(r>=.7&&r<(s.flags.lantern?.75:.825)){s.foundCave=true;return go('warn')}
+if(s.flags.lantern&&r>=.825&&r<.825+(s.foundDeep?1/7:1/30)){s.foundDeep=true;return go('deepask')}
+if(r>=.2&&r<.3)return go('merchant');
+if(r>=.4&&r<.65)return fight('Wolf',14,5,'roam',8);
+let m='Only rustling leaves.';
+if(r<.05){const g=5+Math.floor(Math.random()*16);s.gold+=g;m=`You found a chest with ${g} gold!`}else if(r<.2){s.bread++;m='You found some bread!'}
+go('roam',m)}
+function start(name,gems=0,bag=0,hearts=0,heart=0){s={name,gems,bag,hearts,heart,hp:10+5*gems+1000*hearts,gold:10,bread:1,atk:5,flags:{}};foe=null;go('gate')}
+let view;
+const SW={old:['Old sword',5,8],wood:['Wooden sword',7,11],stone:['Stone sword',16,20]};
+function stone(){if(!s.flags.lantern)return go('smith','Defeat the Goblin King first.');if(s.gold<150)return go('smith','Not enough gold.');s.gold-=150;s.stone=true;s.eq='stone';go('smith','You bought and equipped the stone sword.')}
+function fix(){s.eq=s.eq||'old';s.sharp=s.sharp||{old:s.atk>5};s.atk=SW[s.eq][s.sharp[s.eq]?2:1]}
+let tab='';
+function inv(msg=''){show(...view);box=$('side');box.hidden=false;box.innerHTML='';
+const note=t=>{const q=document.createElement('p');q.textContent=t;box.append(q)};note(msg||(tab?'Inventory':'Inventory: pick a category.'));
+const row=document.createElement('div');row.style.cssText='display:flex;gap:6px';box.append(row);
+for(const t of['Weapons','Food','Items']){const b=button(t,()=>{tab=t;inv()});b.style.cssText='text-align:center;padding:12px 4px'+(tab===t?';background:#fff;color:#000':'');row.append(b)}
+if(tab==='Weapons')for(const k of Object.keys(SW).filter(k=>k==='old'||s[k])){const sh=s.sharp[k];button(`🗡️ ${SW[k][0]}${sh?' (sharp)':''}, attack ${SW[k][sh?2:1]}${s.eq===k?' ✓ equipped':''}`,()=>{s.eq=k;inv(`${SW[k][0]} equipped.`)})}
+if(tab==='Food'){if(s.bread)button(`🍞 Bread x${s.bread} (+10 HP)`,()=>{if(s.hp>=max())return inv('Your HP is already full.');s.bread--;s.hp=Math.min(max(),s.hp+10);inv('You feel better.')});else if(!s.abread)note('No food.');if(s.abread)button(`🥖 Advanced Bread x${s.abread} (+25 HP)`,()=>{if(s.hp>=max())return inv('Your HP is already full.');s.abread--;s.hp=Math.min(max(),s.hp+25);inv('You feel much better.')})}
+if(tab==='Items'){if(s.bag)button(`💎 Goblin’s Precious Gem x${s.bag} (+5 max HP)`,()=>{s.bag--;s.gems=(s.gems||0)+1;s.hp+=5;inv('Max HP +5!')});
+if(s.heart)button(`❤️‍🔥 Dragon Heart x${s.heart} (+1000 max HP)`,()=>{s.heart--;s.hearts=(s.hearts||0)+1;s.hp+=1000;inv('Max HP +1000!')});
+if(s.mbag)button(`🖤 Matriarch’s Heart x${s.mbag} (+34 max HP)`,()=>{s.mbag--;s.mused=(s.mused||0)+1;s.hp+=34;inv('Max HP +34!')});
+if(s.flags.torch)button('🔥 Torch (use it against the king)',()=>inv('Save it for the Goblin King.'));
+if(!s.bag&&!s.heart&&!s.mbag&&!s.flags.torch)note('No items.')}
+button('↩️ Close inventory',()=>{tab='';show(...view)});box=null}
+function merchant(msg){show('A Merchant Trader waves you over. “Care to buy something?”',[...(s.wood?[]:[['🗡️ Wooden sword (30 gold)',()=>{if(s.gold<30)return merchant('Not enough gold.');s.gold-=30;s.wood=true;s.eq='wood';merchant('You bought and equipped the wooden sword.')}]]),['🍞 Bread (4 gold)',()=>{if(s.gold<4)return merchant('Not enough gold.');s.gold-=4;s.bread++;merchant('Bread added to your inventory.')}],['👣 Keep roaming',()=>go('roam')]],msg)}
+function dmerchant(msg){show('A hooded merchant steps out from the trees. “I sell only the finest bread.”',[['🥖 Advanced Bread (15 gold)',()=>{if(s.gold<15)return dmerchant('Not enough gold.');s.gold-=15;s.abread=(s.abread||0)+1;dmerchant('Advanced Bread added to your inventory.')}],['👣 Keep exploring',()=>go('deep')]],msg)}
+function show(text,opts,msg=''){
+fix();view=[text,opts,msg];
+$('stats').innerHTML=`❤️ ${s.hp}/${max()}<div id="bar"><div id="fill" style="width:${s.hp/max()*100}%"></div></div>`;
+$('more').hidden=false;$('side').hidden=true;$('bag').hidden=$('dexbtn').hidden=s.hp<=0;
+$('info').innerHTML=`${s.name} the Warrior<br>⚔️ Attack: ${s.atk} (${SW[s.eq][0]})<br>🪙 Gold: ${s.gold}`;
+const spot=(id,name)=>`<span class="${s.at===id?'here':''}" style="grid-column:${id==='guard'?1:id==='smith'||id==='cave'?3:2}">${name}${s.at===id?'<br>📍 You are here':''}</span>`;
+$('map').innerHTML=spot('maze',s.foundMaze?'🕸️ Web Maze':'???')+'<i>│</i>'+spot('deep',s.foundDeep?'🌳 Deep Forest':'???')+'<i>│</i>'+spot('forest','🌲 Forest')+spot('cave',s.foundCave||s.flags.lantern?'🕳️ Cave':'???')+'<div id="village"><b>🏘️ Village</b>'+spot('guard','💂 Guard')+spot('gate','🏮 Gate')+spot('smith','🔨 Smith')+'</div>';
+s.foe=foe;saves[slot]=s;store();$('mapbox').hidden=false;
+$('log').textContent=msg;$('text').textContent=text;$('choices').innerHTML='';
+for(const[label,fn]of opts)button(label,fn);
+$('actors').innerHTML=sprite('Hero')+(foe?sprite(foe.name,['Wolf','Dragon','Forest Hunter'].includes(foe.name)):'');
+if(foe){const bar=document.createElement('div'),f=document.createElement('div');bar.style.cssText='height:10px;background:var(--card);border:1px solid #fff;margin-top:6px';f.style.cssText=`height:100%;background:var(--hp);width:${Math.max(0,foe.hp/(foe.max||foe.hp)*100)}%`;bar.append(f);$('text').append(bar)}
+$('map').onclick=()=>$('mapbox').open=false;
+$('dexbtn').onclick=dex;
+$('bag').onclick=()=>inv();
+button(canSave?'💾 Save slots (saved)':'💾 Save slots (not saving)',menu);
+}
+const scenes={
+gate:['The sun is sinking over Hollowbrook. Muddy claw prints lead from the empty lantern post into the forest.',[['💂 Talk to the old guard','guard'],['🔨 Visit the blacksmith','smith'],['🐾 Follow the claw prints','forest']]],
+guard:['“A goblin took it,” the guard whispers. “Their king lives in the cave past the forest. He hates fire.”',[['🔥 Take his torch','torch'],['↩️ Go back','gate']]],
+smith:['The blacksmith wipes his hands. “I can sharpen your sword for 10 gold.” He also sells bread for 5.',[['⚔️ Sharpen sword (10 gold)',()=>buy(10,'atk',3)],['🍞 Buy bread (5 gold)',()=>buy(5,'bread',1)],['↩️ Go back','gate']]],
+torch:['You tuck the guard’s torch into your belt. It might help against the king.',[['↩️ Back to the gate','gate']]],
+forest:['Branches close overhead. Something growls in the bushes!',[['⚔️ Face it',()=>fight('Wolf',14,5,'path',8)],['🏃 Run back to the village','gate']]],
+path:['Beyond the trees you see a cave glowing with golden light. A small chest sits by the path.',[['📦 Open the chest','chest'],['🕳️ Go to the cave entrance','warn']]],
+chest:['Inside the chest is a loaf of bread. Lucky!',[['🕳️ Go to the cave entrance','warn']]],
+deepask:['A dark trail leads between ancient trees. Would you want to go to the Deep Forest?',[['🌳 Go to the Deep Forest','deep'],['🌲 Keep roaming','roam']]],
+deep:['You stand in the Deep Forest. It is eerily quiet, as if something is waiting.',[['👣 Explore deeper',explore],['🌲 Back to the forest','roam'],['🏮 Return to village','gate']]],
+mazeask:['Thick silver webs hang between the trees, forming a twisting passage. Would you want to go to the Web Maze?',[['🕸️ Go to the Web Maze','maze'],['🌳 Keep exploring','deep']]],
+maze:['You are inside the Web Maze. The silk trembles with every step you take.',[['👣 Explore the maze',weave],['🌳 Back to the Deep Forest','deep'],['🏮 Return to village','gate']]],
+warn:['⚠️ “A greedy, ugly king resides in this cave.” Do you dare to enter?',[['🕳️ Enter the cave','cave'],['🌲 Keep roaming the forest','roam']]],
+cave:['A goblin jumps out and blocks your way!',[['⚔️ Fight the goblin',()=>fight('Goblin',15,4,'throne',10)]]],
+throne:['The Goblin King stands over the great lantern. “Mine now!” he snarls.',[['⚔️ Attack',()=>fight('Goblin King',30,7,'win',20)]]]
+};
+function go(id,msg){
+s.scene=id;
+s.at={torch:'guard',chest:'forest',path:'forest',warn:'forest',dmerchant:'deep',mazeask:'deep',deepask:'forest',throne:'cave',win:'gate',roam:'forest',merchant:'forest'}[id]||id;
+if(id==='dmerchant')return dmerchant(msg);
+if(id==='merchant')return merchant(msg);
+if(id==='forest'){s.roams=0;s.need=5+Math.floor(Math.random()*Math.random()*6);return go('roam','You enter the forest.')}
+if(id==='roam')return show('You are roaming the forest.',[['👣 Keep roaming',roam],['🏮 Return to village',()=>go('gate')]],msg);
+if(id==='torch')s.flags.torch=true;
+if(id==='chest'&&!s.flags.chest){s.flags.chest=true;s.bread++}
+if(id==='win'){s.flags.won=false;s.flags.lantern=true;return go('gate',msg)}
+let[t,o]=scenes[id];if(id==='warn'&&(s.gems||0)+(s.bag||0)>=4)t='This cave has goblins. Scratch marks cover the stone, and old bones are scattered by the entrance. You hear snickering and the scrape of rusty blades in the dark. Their king is gone, but they still lurk here. Do you dare to enter?';if(id==='throne'&&(s.gems||0)+(s.bag||0)>=4){t='You reach the end of the cave. The corpse of the Goblin King lies slumped beside his broken throne. His crooked crown has rolled into the dust, and his greedy fingers still clutch at nothing. Every precious gem he hoarded is now yours. The cave is silent. The greedy, ugly king will never rise again.';o=[['🏮 Return to the village','gate']]}if(id==='smith'&&!s.stone)o=[[s.flags.lantern?'🗡️ Stone sword (150 gold)':'🔒 Stone sword (defeat the Goblin King)',stone],...o];if(id==='gate'&&s.flags.lantern)t=(s.gems||0)+(s.bag||0)>=4?'The lantern glows over Hollowbrook. The Goblin King is gone for good.':'The lantern glows over Hollowbrook, but the Goblin King is back in his cave.';
+show(t,o.map(([l,a])=>[l,typeof a==='function'?a:()=>go(a)]),msg)
+}
+function end(text,msg){s.flags.won=true;show(text,[['🔁 Play again',()=>start(s.name,s.gems||0,s.bag||0,s.hearts||0,s.heart||0)]],msg)}
+function buy(cost,key,n){
+if(key==='atk'){fix();if(s.sharp[s.eq])return go('smith','That sword is already sharp.');if(s.gold<cost)return go('smith','Not enough gold.');s.gold-=cost;s.sharp[s.eq]=true;return go('smith','Done!')}
+if(s.gold<cost)return go('smith','Not enough gold.');
+s.gold-=cost;s[key]+=n;go('smith','Done!')}
+function fight(name,hp,dmg,next,gold){foe={name,hp,dmg,next,gold,max:hp};battle(`${name} appears!`)}
+function battle(msg){mark(foe.name,1);
+const o=[['⚔️ Strike',()=>turn(1)],['🛡️ Block and counter',()=>turn(0)]];
+if(s.flags.torch&&foe.name==='Goblin King'&&!s.flags.used)o.push(['🔥 Throw the torch',()=>{s.flags.used=true;turn(2)}]);
+if(foe.name==='Dragon')o.push(['🏃 Run away',()=>{foe=null;go('roam','You escaped the Dragon.')}]);
+show(`${foe.name}: ${foe.hp} HP`,o,msg)}
+const DEX={Wolf:'HP 14 · Attack 3–6 · 8 gold<br>Forest, Deep Forest',Goblin:'HP 15 · Attack 2–5 · 10 gold<br>Cave','Goblin King':'HP 30 · Attack 5–8 · 20 gold<br>Cave','Forest Hunter':'HP 50 · Attack 11–15 · 20 gold<br>Deep Forest',Bear:'HP 100 · Attack 15–20 · 30 gold<br>Deep Forest','Clumsy Assassin':'HP 35 · Attack 100 + 15% of your HP<br>Misses 90% · Dodges 40% · 25 gold<br>Deep Forest',Spiderling:'HP 40 · Attack 10 · 15 gold<br>Web Maze','Big Spider':'HP 80 · Attack 15 · 40 gold<br>Web Maze','Webweaver the Hollow Matriarch':'HP 200 · Attack 30 · Dodges 25% · 200 gold<br>Web Maze',Dragon:'HP 20,000 · Attack 60–100 · Dragon Heart<br>Forest'};
+function mark(n,v){s.seen=s.seen||{};s.seen[n]=Math.max(s.seen[n]||0,v)}
+const AREAS={Forest:['Wolf','Dragon'],Cave:['Goblin','Goblin King'],'Deep Forest':['Wolf','Forest Hunter','Bear','Clumsy Assassin'],'Web Maze':['Spiderling','Big Spider','Webweaver the Hollow Matriarch']};
+let area='Forest';
+function dex(){const el=$('dexbox'),seen=s.seen||{};el.hidden=false;el.innerHTML='<p style="margin:0">Enemy Index</p>';
+const row=document.createElement('div');row.style.cssText='display:flex;gap:6px';el.append(row);box=el;
+for(const a in AREAS){const b=button(a,()=>{area=a;dex()});b.style.cssText='text-align:center;padding:10px 4px'+(area===a?';background:#fff;color:#000':'');row.append(b)}
+const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';el.append(grid);
+grid.innerHTML=AREAS[area].map(n=>{const v=(n==='Goblin King'&&s.flags.lantern)||(n==='Dragon'&&(s.heart||s.hearts))?2:seen[n]||0;
+return `<figure class="${v?'':'unknown'}">${sprite(n)}<figcaption>${v?n:'???'}${v===2?'<br>'+DEX[n]:''}</figcaption></figure>`}).join('');
+button('↩️ Close index',()=>el.hidden=true);box=null}
+function awaken(){const d=document.createElement('div');
+d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000c;z-index:20;padding:24px';
+d.innerHTML='<div style="border:2px solid #fff;border-radius:10px;background:var(--bg);padding:18px;text-align:center;max-width:20rem"><h2 style="color:var(--glow);margin:0 0 8px">🕸️ Something has awoken…</h2><p>The fifth bear falls, and the Deep Forest goes silent. Far beyond the trees, silk threads begin to tremble. Something ancient is hungry.</p><p><small>Tap to close</small></p></div>';
+d.onclick=()=>d.remove();document.body.append(d)}
+function fallen(n){$('actors').insertAdjacentHTML('beforeend',sprite(n,['Wolf','Dragon','Forest Hunter'].includes(n)));
+const v=$('actors').lastElementChild;v.classList.add('die');v.onanimationend=e=>{if(e.target===v)v.remove()}}
+function turn(move){
+const r=Math.floor(Math.random()*4);
+let hit=foe.name==='Dragon'?1:move===2?14:move?s.atk+r:Math.ceil(s.atk/2);
+if(foe.name==='Webweaver the Hollow Matriarch'&&Math.random()<.25)hit=0;
+if(foe.name==='Clumsy Assassin'&&Math.random()<.4)hit=0;
+foe.hp-=hit;
+if(foe.hp<=0){const f=foe;foe=null;mark(f.name,2);if(f.name==='Bear'){s.bears=(s.bears||0)+1;if(s.bears>=5&&!s.awoken){s.awoken=true;awaken()}}setTimeout(()=>fallen(f.name));s.gold+=f.gold;if(f.name==='Dragon'){s.heart=(s.heart||0)+1;return go('roam','You slew the Dragon! You got a Dragon Heart.')}if(f.name==='Webweaver the Hollow Matriarch'&&(s.mbag||0)+(s.mused||0)<5&&Math.random()<.25){s.mbag=(s.mbag||0)+1;return go('maze',`You defeated the Matriarch! +${f.gold} gold. You found a Matriarch’s Heart!`)}if(f.name==='Goblin King')return victory(f.gold);return go(f.next,`You defeated the ${f.name}! +${f.gold} gold.`)}
+let took=Math.max(1,move?foe.dmg-2+r:Math.floor(foe.dmg/3));
+if(foe.name==='Dragon'){const a=60+Math.floor(Math.random()*41);took=move?a:Math.floor(a/3)}
+if(foe.name==='Bear'||foe.name==='Forest Hunter'){const[lo,hi]=foe.name==='Bear'?[15,20]:[11,15];const d=lo+Math.floor(Math.random()*(hi-lo+1));took=move?d:Math.floor(d/3)}
+if(foe.name==='Clumsy Assassin'){const a=Math.random()<.9?0:100+Math.round(s.hp*.15);took=move?a:Math.floor(a/3)}
+const web={Spiderling:10,'Big Spider':15,'Webweaver the Hollow Matriarch':30}[foe.name];if(web)took=move?web:Math.floor(web/3);
+s.hp=Math.max(0,s.hp-took);
+if(!s.hp){const m=`The ${foe.name} hit you for ${took}.`;foe=null;return lose(m)}
+battle(`${hit?`You deal ${hit}.`:'It dodged!'} ${took?`You take ${took}.`:'It missed!'}`)}
+document.addEventListener('click',e=>{const t=e.target;let closed=false;
+if(!$('side').hidden&&!$('side').contains(t)){$('side').hidden=true;tab='';closed=true}
+if(!$('dexbox').hidden&&!$('dexbox').contains(t)){$('dexbox').hidden=true;closed=true}
+for(const id of['mapbox','more'])if($(id).open&&!$(id).contains(t)){$(id).open=false;closed=true}
+if(closed&&!t.closest('#bag,#dexbtn,summary')){e.stopPropagation();e.preventDefault()}},true);
+menu();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body></html>
